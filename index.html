@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="viewport-fit=cover,width=device-width,user-scalable=no" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        color: white;
+        font-family: -apple-system, sans-serif;
+      }
+      :root {
+        background-color: #222;
+        --theme: #2589f4;
+        padding: 0.5rem;
+      }
+      main {
+        margin: auto;
+        max-width: 25rem;
+
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      section.control {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+      }
+      .input-container {
+        display: flex;
+        border-radius: 0.2rem;
+        overflow: hidden;
+        text-align: center;
+        label {
+          padding: 0.5rem;
+          background-color: var(--theme);
+          flex: 1;
+          max-width: 10rem;
+        }
+        select {
+          appearance: none;
+          -webkit-appearance: none;
+          color: var(--theme);
+          border-radius: 0;
+          padding: 0.5rem;
+          background-color: white;
+          border: none;
+          text-align: center;
+          flex: 1;
+          font-size: 1rem;
+        }
+        option {
+          background-color: white;
+          text-align: center;
+        }
+        input {
+          appearance: none;
+          -webkit-appearance: none;
+          border: none;
+          flex: 1;
+          font-size: 1rem;
+          padding: 0.5rem;
+          color: var(--theme);
+        }
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+
+        thead {
+          background-color: var(--theme);
+        }
+        th,
+        td {
+          border: 1px solid gray;
+          padding: 0.5rem;
+          text-align: center;
+        }
+        td {
+          font-size: 0.8rem;
+        }
+      }
+      button {
+        border: none;
+        padding: 0.5rem;
+        width: 100%;
+        font-size: 1rem;
+        border-radius: 0.2rem;
+        border: 0.1rem solid var(--theme);
+        color: var(--theme);
+        background-color: white;
+      }
+      button:hover {
+        background-color: var(--theme);
+        color: white;
+      }
+      article.answer {
+        display: none;
+      }
+      article.answer.active {
+        display: block;
+      }
+    </style>
+    <title>현금서비스</title>
+  </head>
+  <body>
+    <main>
+      <section class="control">
+        <div class="input-container">
+          <label for="today">오늘</label>
+          <input id="today" type="text" disabled />
+          <script>
+            document.querySelector('input#today').value =
+              `${new Date().getFullYear()}년 ${new Date().getMonth() + 1}월 ${new Date().getDate()}일`
+          </script>
+        </div>
+        <div class="input-container">
+          <label for="day">결제일</label>
+          <select name="day" id="day"></select>
+        </div>
+        <script>
+          for (let i = 1; i <= 27; i++) {
+            const selected = i == 14 ? 'selected' : ''
+            document.querySelector('select#day').innerHTML +=
+              `<option value="${i}" ${selected}>${i}일</option>`
+          }
+        </script>
+      </section>
+      <section>
+        <table>
+          <thead>
+            <tr>
+              <th>실행일자</th>
+              <th>매출</th>
+              <th>결제일</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="exeDay"></td>
+              <td>현금서비스</td>
+              <td id="predicDay"></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section><button id="toggle">정답</button></section>
+      <script>
+        document.querySelector('button#toggle').addEventListener('click', () => {
+          document.querySelector('[data-target="answer"]').classList.toggle('active')
+        })
+      </script>
+      <article class="answer" data-target="answer">
+        <table>
+          <thead>
+            <tr>
+              <th>주기시작</th>
+              <th>주기종료</th>
+              <th>해당 결제일</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="color: gray">
+              <td id="preStart" style="color: gray"></td>
+              <td id="preEnd" style="color: gray"></td>
+              <td id="preClear" style="color: gray"></td>
+            </tr>
+            <tr>
+              <td id="pStart"></td>
+              <td id="pEnd"></td>
+              <td id="pClear"></td>
+            </tr>
+          </tbody>
+        </table>
+        <table>
+          <thead>
+            <tr>
+              <th>주기에 포함됨</th>
+              <th>한도복원 여부</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td id="qInclude"></td>
+              <td id="qRestore"></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </main>
+    <script>
+      const getMaechul = day => {
+        const d현재 = new Date()
+        const d시작일 = new Date(
+          d현재.getFullYear(),
+          d현재.getDate() > day ? d현재.getMonth() : d현재.getMonth() - 1,
+          Number(day) + 1,
+        )
+        const d종료일 = new Date(
+          d현재.getFullYear(),
+          d현재.getDate() > day ? d현재.getMonth() + 1 : d현재.getMonth(),
+          day,
+        )
+        const d결제월 = new Date(d종료일.getTime() + 30 * 24 * 60 * 60 * 1000)
+        const d도래결제일 = new Date(
+          d현재.getFullYear(),
+          d현재.getDate() > day ? d현재.getMonth() + 1 : d현재.getMonth(),
+          day,
+        )
+        console.log(Math.ceil((d도래결제일 - d현재) / (24 * 60 * 60 * 1000)), '차')
+        console.log(d도래결제일)
+
+        const ago = Math.floor(
+          (59 - Math.ceil((d도래결제일 - d현재) / (24 * 60 * 60 * 1000))) * Math.random() + 1,
+        )
+        const d실행일 = new Date(d현재.getTime() - ago * 24 * 60 * 60 * 1000)
+        const exed_ =
+          d실행일 < d현재 ? d실행일 : new Date(d실행일.getTime() - 30 * 24 * 60 * 60 * 1000)
+        document.querySelector('td#exeDay').innerHTML =
+          `${exed_.getFullYear()}년 ${exed_.getMonth() + 1}월 ${exed_.getDate()}일 `
+
+        document.querySelector('td#preStart').innerHTML =
+          `${d시작일.getFullYear()}년 ${d시작일.getMonth()}월 ${d시작일.getDate()}일 `
+        document.querySelector('td#preEnd').innerHTML =
+          `${d종료일.getFullYear()}년 ${d종료일.getMonth()}월 ${d종료일.getDate()}일 `
+        document.querySelector('td#preClear').innerHTML =
+          `${d결제월.getFullYear()}년 ${d결제월.getMonth()}월 ${d종료일.getDate()}일 `
+
+        document.querySelector('td#pStart').innerHTML =
+          `${d시작일.getFullYear()}년 ${d시작일.getMonth() + 1}월 ${d시작일.getDate()}일 `
+        document.querySelector('td#pEnd').innerHTML =
+          `${d종료일.getFullYear()}년 ${d종료일.getMonth() + 1}월 ${d종료일.getDate()}일 `
+        document.querySelector('td#pClear').innerHTML =
+          `${d결제월.getFullYear()}년 ${d결제월.getMonth() + 1}월 ${d종료일.getDate()}일 `
+
+        document.querySelector('td#qInclude').innerHTML = d시작일 > d실행일 ? 'N' : 'Y'
+        document.querySelector('td#qRestore').innerHTML = d시작일 > d실행일 ? 'N' : 'Y'
+      }
+      document.querySelector('select#day').addEventListener('change', e => {
+        getMaechul(e.target.value)
+        document.querySelector('[data-target="answer"]').classList.remove('active')
+      })
+      getMaechul(14)
+    </script>
+  </body>
+</html>
